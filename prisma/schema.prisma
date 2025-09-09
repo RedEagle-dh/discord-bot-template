@@ -1,0 +1,90 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Example User model
+model User {
+  id        String   @id @default(cuid())
+  discordId String   @unique
+  username  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  settings  UserSettings?
+  items     UserItem[]
+  
+  @@index([discordId])
+}
+
+// Example UserSettings model
+model UserSettings {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Settings fields
+  notifications Boolean @default(true)
+  language      String  @default("en")
+  timezone      String  @default("UTC")
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Example Item model
+model Item {
+  id          String     @id @default(cuid())
+  name        String
+  description String?
+  rarity      String     @default("common")
+  
+  // Relations
+  userItems   UserItem[]
+  
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  @@index([rarity])
+}
+
+// Example UserItem junction table
+model UserItem {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId   String
+  item     Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity Int      @default(1)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([userId, itemId])
+  @@index([userId])
+  @@index([itemId])
+}
+
+// Example Guild model
+model Guild {
+  id        String   @id @default(cuid())
+  discordId String   @unique
+  name      String
+  
+  // Guild settings
+  prefix    String   @default("!")
+  language  String   @default("en")
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([discordId])
+}
